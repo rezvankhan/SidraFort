@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SidraFort - Secure Crypto Wallet</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.8.0/dist/web3.min.js"></script>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal" style="display: block;">
+        <div class="modal-content" style="padding: 0;">
+            <!-- بخش بالا: لوگو و عنوان -->
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px 20px 30px 20px; text-align: center; border-radius: var(--border-radius) var(--border-radius) 0 0;">
+                <img src="https://i.imgur.com/H46As5m.png" alt="SidraFort Logo" 
+                     style="width: 100px; height: 100px; border-radius: 15px; margin-bottom: 15px; border: 3px solid rgba(255,255,255,0.3);">
+            
+                <h2 style="color: white; margin: 0; font-size: 1.8rem; font-weight: 700; text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">
+                    Secure Crypto Wallet
+                </h2>
+            </div>
+        
+            <!-- بخش پایین: فرم -->
+            <div style="padding: 50px 25px 25px 25px;">
+                <h3 style="text-align: center; color: #2c3e50; margin:0  0 20px 0; font-size: 1.3rem; font-weight: 600;">
+                    Enter Password to Continue
+                </h3>
+            
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <input type="password" id="loginPassword" placeholder="Enter your password" required 
+                          style="border: 2px solid #bdc3c7; border-radius: 8px; padding: 12px 15px; font-size: 1rem;">
+                </div>
+            
+                <div id="loginError" class="error-message" style="margin: 10px 0;"></div>
+            
+                <div class="modal-buttons" style="margin: 20px 0;">
+                    <button onclick="login()" class="btn-primary" style="padding: 14px; font-size: 0.6rem; font-weight: 600;">
+                        Unlock Wallet
+                    </button>
+                    <button onclick="createNewWallet()" class="btn-secondary" style="padding: 14px; font-size: 0.6rem; font-weight: 600;">
+                        Create New Wallet
+                    </button>
+                </div>
+            
+                <p style="text-align: center; margin: 15px 0 0 0; font-size: 0.9rem; color: #7f8c8d; line-height: 1.5;">
+                    First time? Click "Create New Wallet"<br>
+                    <small style="font-size: 0.9rem; opacity: 0.7;">Enter password to unlock your existing wallet</small>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container" style="display: none;">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo-container">
+                <img src="https://i.imgur.com/H46As5m.png" alt="SidraFort Logo" class="logo">
+                <h1>SidraFort</h1>
+            </div>
+            <div class="network-status">
+                <span id="networkStatus">🔴 Disconnected</span>
+                <div class="usd-balance" id="usdBalance">$0.00</div>
+            </div>
+        </header>
+
+        <!-- Wallet Summary Bar -->
+        <div class="wallet-summary-bar">
+            <div class="wallet-summary-item">
+                <div class="wallet-summary-label">Network</div>
+                <div class="wallet-summary-value" id="networkSummary">SidraChain</div>
+            </div>
+            <div class="wallet-summary-item">
+                <div class="wallet-summary-label">Balance</div>
+                <div class="wallet-summary-value" id="balanceSummary">0 SDA</div>
+            </div>
+            <div class="wallet-summary-item">
+                <div class="wallet-summary-label">Total Value</div>
+                <div class="wallet-summary-value" id="totalValueSummary">$0.00</div>
+            </div>
+        </div>
+
+        <!-- Wallet Info Card -->
+        <div class="card">
+            <h2>Wallet Information</h2>
+            <div class="wallet-info">
+                <div class="info-item">
+                    <label>Wallet Address:</label>
+                    <span id="walletAddress" class="address">--</span>
+                    <button onclick="copyAddress()" class="btn-copy">Copy</button>
+                </div>
+                <div class="info-item">
+                    <label>Balance:</label>
+                    <span id="walletBalance" class="balance">0 SDA</span>
+                    <button onclick="refreshBalance()" class="btn-refresh">Refresh</button>
+                </div>
+                
+                <!-- بخش نمایش توکن‌ها در صفحه اصلی (بهبود یافته) -->
+                <div class="info-item">
+                    <label>Token Balances:</label>
+                    <div id="mainTokenBalances" class="main-token-balances">
+                        <div class="token-balances-summary">
+                            <div class="token-summary-item">
+                                <span class="token-summary-label">Total Tokens:</span>
+                                <span class="token-summary-value" id="mainTotalTokens">0</span>
+                            </div>
+                            <div class="token-summary-item">
+                                <span class="token-summary-label">With Balance:</span>
+                                <span class="token-summary-value" id="mainTokensWithBalance">0</span>
+                            </div>
+                            <div class="token-summary-item">
+                                <span class="token-summary-label">Total Value:</span>
+                                <span class="token-summary-value" id="mainTokensValue">$0.00</span>
+                            </div>
+                        </div>
+                        <div id="mainTokenList" class="main-token-list">
+                            <div class="empty-state">Please unlock wallet to view tokens</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <button onclick="refreshTokenBalances()" class="btn-secondary" style="margin-right: 10px;">
+                            🔄 Refresh Tokens
+                        </button>
+                        <button onclick="openTab('tokens')" class="btn-primary">
+                            📋 Manage Tokens
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Network:</label>
+                    <span id="networkInfo">SidraChain Mainnet</span>
+                </div>
+                <div class="info-item">
+                    <label>Status:</label>
+                    <span id="walletStatus" class="status-locked">🔒 Locked</span>
+                </div>
+            </div>
+            
+            <!-- دکمه‌های مدیریت کیف پول -->
+            <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button onclick="lockWallet()" class="btn-warning" id="lockWalletBtn" style="display: none;">
+                    🔒 Lock Wallet
+                </button>
+                <button onclick="unlockWallet()" class="btn-primary" id="unlockWalletBtn" style="display: none;">
+                    🔓 Unlock Wallet
+                </button>
+                <button onclick="createWallet()" class="btn-success" id="createWalletBtn">
+                    ➕ Create New Wallet
+                </button>
+                <button onclick="importWallet()" class="btn-secondary" id="importWalletBtn">
+                    📥 Import Private Key
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('send')">Send</button>
+            <button class="tab-btn" onclick="openTab('receive')">Receive</button>
+            <button class="tab-btn" onclick="openTab('history')">History</button>
+            <button class="tab-btn" onclick="openTab('network')">Network</button>
+            <button class="tab-btn" onclick="openTab('tokens')">Tokens</button>
+            <button class="tab-btn" onclick="openTab('tools')">Tools</button>
+            <button class="tab-btn" onclick="openTab('security')">Security</button>
+        </div>
+
+        <!-- Send Tab -->
+        <div id="send" class="tab-content active">
+            <div class="card">
+                <h3>Send Assets</h3>
+                <form onsubmit="sendTransaction(event)">
+                    <div class="asset-selector">
+                        <label>Asset:</label>
+                        <select id="sendAsset" onchange="updateSendAsset()">
+                            <option value="native">SDA (Native)</option>
+                            <!-- Tokens will be added here -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Receiver Address:</label>
+                        <input type="text" id="receiverAddress" placeholder="0x..." required>
+                        <small>Must start with 0x and be 42 characters long</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Amount:</label>
+                        <input type="number" id="sendAmount" step="0.001" required>
+                        <small>Available: <span id="availableBalance">0</span> <span id="assetSymbol">SDA</span></small>
+                    </div>
+                    <div class="form-group">
+                        <label>Memo (Optional):</label>
+                        <input type="text" id="sendMemo" placeholder="Add a note...">
+                    </div>
+                    <div class="gas-info">
+                        <h4>Gas Information</h4>
+                        <div class="gas-details">
+                            <div>Gas Price: <span id="gasPrice">--</span> Gwei</div>
+                            <div>Estimated Fee: <span id="estimatedFee">--</span> SDA</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary" id="sendButton">Send Transaction</button>
+                </form>
+                <div id="sendResult" class="result"></div>
+            </div>
+        </div>
+
+        <!-- Receive Tab -->
+        <div id="receive" class="tab-content">
+            <div class="card">
+                <h3>Receive Assets</h3>
+                <div class="qr-placeholder">
+                    <div id="qrcode">
+                        <div class="qr-text">QR Code</div>
+                        <div class="qr-address" id="qrAddress">Your address will appear here</div>
+                    </div>
+                    <p>Your Wallet Address:</p>
+                    <div id="receiveAddress" class="address-large"></div>
+                    <div class="button-group">
+                        <button onclick="copyAddress()" class="btn-secondary">Copy Address</button>
+                        <button onclick="shareAddress()" class="btn-secondary">Share Address</button>
+                        <button onclick="saveAsImage()" class="btn-secondary">Save as Image</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="history" class="tab-content">
+            <div class="card">
+                <h3>Transaction History</h3>
+                <div class="history-controls">
+                    <button onclick="refreshHistory()" class="btn-secondary">Refresh</button>
+                    <button onclick="clearHistory()" class="btn-secondary">Clear History</button>
+                    <button onclick="exportHistory()" class="btn-secondary">Export CSV</button>
+                </div>
+                <div id="transactionHistory">
+                    <p class="empty-state">No transactions found</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Network Tab -->
+        <div id="network" class="tab-content">
+            <div class="card">
+                <h3>Network Information</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <label>Network Name:</label>
+                        <span id="networkName">SidraChain</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Chain ID:</label>
+                        <span id="chainId">97453</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Status:</label>
+                        <span id="connectionStatus">Connecting...</span>
+                    </div>
+                    <div class="info-item">
+                        <label>RPC URL:</label>
+                        <span id="rpcUrl">https://node.sidrachain.com</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Block Number:</label>
+                        <span id="blockNumber">--</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Gas Price:</label>
+                        <span id="currentGasPrice">--</span>
+                    </div>
+                </div>
+                
+                <div class="network-actions">
+                    <h4>Quick Actions</h4>
+                    <button onclick="testConnection()" class="btn-secondary">Test Connection</button>
+                    <button onclick="viewOnExplorer()" class="btn-secondary">View on Explorer</button>
+                    <button onclick="switchNetwork()" class="btn-secondary">Switch Network</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tokens Tab -->
+        <div id="tokens" class="tab-content">
+            <div class="card">
+                <!-- Token Balance Summary -->
+                <div class="token-balance-summary">
+                    <h4>Total Token Value</h4>
+                    <div class="token-total-value" id="totalTokenValue">$0.00</div>
+                </div>
+                
+                <!-- Token Management Header -->
+                <div class="token-management-header">
+                    <h3>Token Management</h3>
+                    <div class="token-search">
+                        <input type="text" id="tokenSearch" placeholder="Search tokens..." onkeyup="searchTokens()">
+                    </div>
+                </div>
+                
+                <!-- My Tokens -->
+                <div class="token-list-section">
+                    <div class="token-list-controls">
+                        <h4>My Tokens <span class="token-badge" id="tokenCount">0</span></h4>
+                        <div class="filter-buttons">
+                            <button onclick="showOnlyTokensWithBalance()" class="btn-secondary btn-small">Show With Balance</button>
+                            <button onclick="showAllTokens()" class="btn-secondary btn-small">Show All</button>
+                        </div>
+                    </div>
+                    <div class="token-scroll-container">
+                        <div class="token-list horizontal" id="tokenList">
+                            <p class="empty-state">No tokens added. Add some tokens below!</p>
+                        </div>
+                    </div>
+                    <div style="text-align: center; margin-top: 15px;">
+                        <button onclick="refreshTokenBalances()" class="btn-secondary">
+                            🔄 Refresh All Balances
+                        </button>
+                        <button onclick="scanForTokens()" class="btn-secondary" style="margin-left: 10px;">
+                            🔍 Scan for Tokens
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Add Custom Token -->
+                <div class="add-token-section">
+                    <h4>Add Custom Token</h4>
+                    <div class="add-token-form">
+                        <form onsubmit="addCustomToken(event)">
+                            <div class="form-group">
+                                <label>Token Contract Address:</label>
+                                <input type="text" id="tokenContractAddress" placeholder="0x..." required>
+                                <small>ERC-20 token contract address on SidraChain</small>
+                                <button type="button" onclick="autoLoadTokenInfo()" class="btn-secondary" style="margin-top: 10px;">
+                                    Auto Load Info
+                                </button>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Token Symbol:</label>
+                                    <input type="text" id="tokenSymbol" placeholder="USDT" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Token Name:</label>
+                                    <input type="text" id="tokenName" placeholder="Tether USD" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Decimals:</label>
+                                    <input type="number" id="tokenDecimals" value="18" min="0" max="18" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary">Add Token</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Popular Tokens -->
+                <div class="default-tokens-section">
+                    <h4>Popular SidraChain Tokens</h4>
+                    <div class="default-tokens-grid" id="defaultTokens">
+                        <!-- Tokens will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tools Tab -->
+        <div id="tools" class="tab-content">
+            <div class="card">
+                <h3>Wallet Tools</h3>
+                <div class="tools-grid">
+                    <div class="tool-item">
+                        <h4>Private Key Management</h4>
+                        <button onclick="showPrivateKey()" class="btn-secondary">Show Private Key</button>
+                        <button onclick="exportWallet()" class="btn-secondary">Export Wallet</button>
+                    </div>
+                    <div class="tool-item">
+                        <h4>Address Tools</h4>
+                        <button onclick="validateAddress()" class="btn-secondary">Validate Address</button>
+                        <button onclick="checksumAddress()" class="btn-secondary">Checksum Address</button>
+                    </div>
+                    <div class="tool-item">
+                        <h4>Transaction Tools</h4>
+                        <button onclick="checkTransaction()" class="btn-secondary">Check Transaction</button>
+                        <button onclick="decodeTransaction()" class="btn-secondary">Decode Raw TX</button>
+                    </div>
+                    <div class="tool-item">
+                        <h4>Token Tools</h4>
+                        <button onclick="scanForTokens()" class="btn-secondary">Scan for Tokens</button>
+                        <button onclick="exportTokenList()" class="btn-secondary">Export Token List</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Tab -->
+        <div id="security" class="tab-content">
+            <div class="card">
+                <h3>Security Settings</h3>
+                <div class="security-settings">
+                    <div class="setting-item">
+                        <label>Auto-lock Timer (minutes):</label>
+                        <input type="number" id="autoLockTime" value="30" min="1" max="1440">
+                        <button onclick="updateAutoLock()" class="btn-secondary">Update</button>
+                    </div>
+                    <div class="setting-item">
+                        <label>Clear Clipboard After:</label>
+                        <input type="number" id="clipboardClearTime" value="60" min="10" max="300">
+                        <span>seconds</span>
+                        <button onclick="updateClipboardClear()" class="btn-secondary">Update</button>
+                    </div>
+                    <div class="setting-item">
+                        <button onclick="clearAllData()" class="btn-warning">Clear All Wallet Data</button>
+                        <button onclick="exportBackup()" class="btn-secondary">Export Backup</button>
+                        <button onclick="clearTokenData()" class="btn-warning">Clear Token Data</button>
+                    </div>
+                    <div class="security-status">
+                        <h4>Security Status</h4>
+                        <div class="status-item">
+                            <span>Wallet Encryption:</span>
+                            <span id="encryptionStatus" class="status-secure">🟢 Encrypted</span>
+                        </div>
+                        <div class="status-item">
+                            <span>Session Security:</span>
+                            <span id="sessionStatus" class="status-secure">🟢 Active</span>
+                        </div>
+                        <div class="status-item">
+                            <span>Failed Attempts:</span>
+                            <span id="failedAttempts">0</span>
+                        </div>
+                        <div class="status-item">
+                            <span>Token Security:</span>
+                            <span id="tokenSecurityStatus" class="status-secure">🟢 Secured</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>SidraFort v1.0 - Secure Edition</p>
+            <div class="footer-links">
+                <a href="#" onclick="viewOnExplorer()">Explorer</a>
+                <a href="#" onclick="showAbout()">About</a>
+                <a href="#" onclick="showHelp()">Help</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modals -->
+    <div id="unlockModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('unlockModal')">&times;</span>
+            <h3>Unlock Wallet</h3>
+            <div class="form-group">
+                <label>Password:</label>
+                <input type="password" id="unlockPassword" placeholder="Enter your password" required>
+            </div>
+            <div id="unlockError" class="error-message"></div>
+            <div class="modal-buttons">
+                <button onclick="performUnlock()" class="btn-primary">Unlock</button>
+                <button onclick="clearWallet()" class="btn-warning">Clear Wallet</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="passwordModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('passwordModal')">&times;</span>
+            <h3 id="passwordModalTitle">Set Password</h3>
+            <div class="form-group">
+                <label>Password:</label>
+                <input type="password" id="walletPassword" placeholder="Minimum 8 characters" required>
+                <small>Use a strong password with uppercase, lowercase, numbers and special characters</small>
+            </div>
+            <div class="form-group">
+                <label>Confirm Password:</label>
+                <input type="password" id="confirmPassword" placeholder="Confirm your password" required>
+            </div>
+            <div id="passwordError" class="error-message"></div>
+            <div class="modal-buttons">
+                <button onclick="confirmPassword()" class="btn-primary" id="confirmPasswordBtn">Confirm</button>
+                <button onclick="closeModal('passwordModal')" class="btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="privateKeyModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('privateKeyModal')">&times;</span>
+            <h3>Your Private Key</h3>
+            <div class="warning-box">
+                <strong>⚠️ WARNING:</strong> Never share this private key! Anyone with this key can access your funds.
+                This key will only be shown once. Make sure to store it securely.
+            </div>
+            <div id="privateKeyDisplay" class="private-key-display"></div>
+            <div class="modal-buttons">
+                <button onclick="copyPrivateKey()" class="btn-secondary">Copy Private Key</button>
+                <button onclick="closeModal('privateKeyModal')" class="btn-primary">I've Saved It</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('importModal')">&times;</span>
+            <h3>Import Wallet</h3>
+            <div class="form-group">
+                <label>Private Key:</label>
+                <textarea id="importPrivateKey" placeholder="Enter your private key (0x...)" rows="3"></textarea>
+            </div>
+            <div id="importError" class="error-message"></div>
+            <button onclick="importPrivateKey()" class="btn-primary">Import Wallet</button>
+        </div>
+    </div>
+
+    <!-- Token Details Modal -->
+    <div id="tokenDetailsModal" class="modal">
+        <div class="modal-content token-details-modal">
+            <span class="close" onclick="closeModal('tokenDetailsModal')">&times;</span>
+            <h3>Token Details</h3>
+            <div class="token-details-content" id="tokenDetailsContent">
+                <!-- Content will be loaded here -->
+            </div>
+            <div class="modal-buttons">
+                <button onclick="sendSelectedToken()" class="btn-primary" id="sendTokenBtn">Send Token</button>
+                <button onclick="removeSelectedToken()" class="btn-warning" id="removeTokenBtn">Remove Token</button>
+                <button onclick="viewTokenOnExplorer()" class="btn-secondary" id="viewTokenBtn">View on Explorer</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="tokens-config.js"></script>
+    <script src="security.js"></script>
+    <script src="sidra-web3-secure.js"></script>
+    <script src="script-secure.js"></script>
+</body>
+</html>
